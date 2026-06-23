@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Chat Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet" />
+</head>
+
+<body class="bg-gray-100">
+    <div class="flex h-screen bg-gray-200">
+        <!-- Sidebar -->
+        <div class="w-1/4 bg-white shadow-lg p-4 flex flex-col">
+            <h2 class="text-xl font-bold text-blue-700 mb-4">Contacts</h2>
+            <input type="text" id="searchInput" placeholder="Search..."
+                class="w-full p-2 mb-4 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-300 focus:outline-none" />
+            <ul id="contactList" class="space-y-2 overflow-y-auto flex-1 pr-1">
+
+            </ul>
+        </div>
+
+        <!-- Chat Area -->
+        <div class="w-3/4 bg-gray-50 flex flex-col p-6  shadow-inner">
+            <div class="flex justify-between items-center mb-4">
+
+                <div id="chatHeader" class="flex items-center gap-3 text-lg font-semibold text-gray-800">
+                    <img id="chatUserImage" src="/uploads/default-avatar.png"
+                        class="w-10 h-10 rounded-full object-cover border hidden" />
+                    <span id="chatUserName">Select a user to start chat</span>
+                </div>
+                <span id="typingIndicator" class="text-sm text-gray-500 italic px-2 hidden">
+                </span>
+
+                <div class="flex items-center space-x-4">
+                    <div id="loggedInUser" title="Update Profile"
+                        class="cursor-pointer text-sm bg-green-300 text-white-700 font-semibold rounded hover:bg-green-400 duration-200 px-4 py-1.5 ">
+                        <!-- Username will come from JS -->
+                    </div>
+                    <button id="deleteAccount" title="Delete Account"
+                        class="bg-yellow-100 text-yellow-700 text-sm font-semibold px-4 py-1.5 rounded hover:bg-yellow-200 transition duration-200">
+                        Delete Account
+                    </button>
+
+                    <button id="logout" title="Logout"
+                        class="bg-red-100 text-red-600 text-sm font-semibold px-4 py-1.5 rounded hover:bg-red-200 transition duration-200">
+                        Logout
+                    </button>
+                </div>
+            </div>
+
+            <!-- Messages Area -->
+            <div id="chatMessages"
+                class="flex-1 overflow-y-auto border border-gray-200 p-4 mb-4 rounded-lg bg-white space-y-2 relative">
+                <!-- Placeholder -->
+
+                <div id="noChatPlaceholder"
+                    class="absolute inset-0 flex items-center justify-center bg-blue-50 rounded-lg text-center">
+                    <div class="text-gray-500 text-xl font-medium">
+                        Click on a user to start a conversation
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Input Area -->
+            <div id="chatInputArea" class="hidden">
+                <form id="chatForm" class="flex items-center gap-2 relative" enctype="multipart/form-data">
+                    <!-- Hidden File Input -->
+                    <input type="file" id="fileInput" class="hidden" />
+                    <!-- Input with Embedded Icon -->
+                    <div class="relative w-full">
+                        <input type="text" id="chatInput"
+                            class="w-full border border-gray-300 p-2 pl-10 rounded-md focus:ring-2 focus:ring-blue-400 focus:outline-none"
+                            placeholder="Type your message..." />
+
+                        <!-- Lucide Paperclip Icon -->
+                        <label for="fileInput"
+                            class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 cursor-pointer hover:text-blue-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="M21.44 11.05l-9.19 9.19a5.5 5.5 0 01-7.78-7.78l9.19-9.19a3.5 3.5 0 014.95 4.95l-9.19 9.19a1.5 1.5 0 01-2.12-2.12l9.19-9.19" />
+                            </svg>
+                        </label>
+                        <div id="fileNamePreview" class="text-sm text-gray-600 mt-1 ml-2"></div>
+                    </div>
+
+                    <!-- Send Button -->
+                    <button
+                        class="bg-blue-600 hover:bg-blue-700 text-white p-2 rounded-lg shadow transition duration-200"
+                        title="Send">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4l16 8-16 8v-6l10-2-10-2V4z" />
+                        </svg>
+                    </button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Image Modal -->
+    <div id="imageModal" class="fixed inset-0 bg-black bg-opacity-80 hidden items-center justify-center z-50">
+        <img id="modalImage" src="" class="max-h-full max-w-full rounded shadow-lg" />
+    </div>
+
+    <!-- Profile Update Panel -->
+    <div id="profilePanel"
+        class="fixed top-0 right-0 h-full w-80 bg-white shadow-lg transform translate-x-full transition-transform duration-300 z-50">
+        <div class="p-4 border-b flex justify-between items-center">
+            <h2 class="text-lg font-semibold text-gray-700">Update Profile</h2>
+            <button id="closeProfilePanel" class="text-gray-600 hover:text-red-500 text-2xl">&times;</button>
+        </div>
+
+        <!-- Profile Preview -->
+        <div class="flex flex-col items-center mt-4">
+            <img id="profilePreview" src="/uploads/default-avatar.png" alt="Profile Image"
+                class="w-24 h-24 rounded-full object-cover border-2 border-blue-500 shadow-md" />
+        </div>
+
+        <form id="profileForm" class="p-4 space-y-4" enctype="multipart/form-data">
+            <div>
+                <label class="block text-sm text-gray-600 mb-1">Name</label>
+                <input type="text" id="profileName" class="w-full border rounded px-3 py-2" />
+            </div>
+            <div>
+                <label class="block text-sm text-gray-600 mb-1">Email</label>
+                <input type="email" id="profileEmail" class="w-full border rounded px-3 py-2" />
+            </div>
+            <div>
+                <label class="block text-sm text-gray-600 mb-1">Password</label>
+                <input type="password" id="profilePassword" class="w-full border rounded px-3 py-2" />
+            </div>
+            <div>
+                <label class="block text-sm text-gray-600 mb-1">Profile Picture</label>
+                <input type="file" id="profilePic" class="w-full border rounded px-2 py-1" />
+            </div>
+            <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700">Update
+                Profile</button>
+        </form>
+    </div>
+
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+
+    <script>
+        // Logout
+        document.getElementById("logout").addEventListener("click", () => {
+            localStorage.removeItem("token");
+            localStorage.removeItem("username");
+            window.location.href = "/";
+        });
+
+        // Delete Account
+        document.getElementById("deleteAccount").addEventListener("click", () => {
+            const deleteUserId = localStorage.getItem("userId");
+            if (confirm("Are you sure you want to delete your account? This cannot be undone.")) {
+                $.ajax({
+                    url: "/api/auth/delete",
+                    method: "DELETE",
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    },
+                    success: function (res) {
+                        if (res.success) {
+                            toastr.success("Account deleted successfully");
+                            localStorage.clear();
+                            setTimeout(() => window.location.href = "/", 1000);
+
+                        } else {
+                            toastr.error("Failed to delete account.");
+                        }
+                    },
+                    error: function () {
+                        toastr.error("An error occurred while deleting the account.");
+                    }
+                });
+            }
+        });
+
+        // Slide panel open
+        $("#loggedInUser").on("click", () => {
+            $.ajax({
+                url: "/api/auth/me",
+                method: "GET",
+                headers: {
+                    Authorization: `Bearer ${token}`
+                },
+                success: function (res) {
+                    if (res.success) {
+                        $("#profileName").val(res.user.name);
+                        $("#profileEmail").val(res.user.email);
+                        const profileImage = res.user.profile ?
+                            `/uploads/${res.user.profile}` :
+                            "/default-avatar.png";
+                        $("#profilePreview").attr("src", profileImage);
+                        $("#profilePanel").removeClass("translate-x-full");
+                    }
+                }
+            });
+        });
+
+        // Close panel
+        $("#closeProfilePanel").on("click", () => {
+            $("#profilePanel").addClass("translate-x-full");
+        });
+
+        // Submit profile update
+        $("#profileForm").on("submit", function (e) {
+            e.preventDefault();
+            const name = $("#profileName").val().trim();
+            const email = $("#profileEmail").val().trim();
+            const password = $("#profilePassword").val();
+            const file = $("#profilePic")[0].files[0];
+
+            const formData = new FormData();
+            formData.append("name", name);
+            formData.append("email", email);
+            formData.append("password", password);
+
+            if (file) formData.append("profile", file);
+
+            $.ajax({
+                url: "/api/auth/update",
+                method: "PUT",
+                headers: {
+                    Authorization: `Bearer ${token}`
+                },
+                data: formData,
+                contentType: false,
+                processData: false,
+                success: function (res) {
+                    if (res.success) {
+                        toastr.success("Profile updated successfully");
+                        $("#profilePanel").addClass("translate-x-full");
+                        $("#loggedInUser").text(name);
+                    } else {
+                        toastr.error(res.message || "Update failed");
+                    }
+                },
+                error: function () {
+                    toastr.error("Server error while updating");
+                }
+            });
+        });
+
+
+        const token = localStorage.getItem("token");
+        const userId = localStorage.getItem("userId");
+        const username = localStorage.getItem("username");
+        if (!token) window.location.href = "/";
+        $("#loggedInUser").text(username ?? "Guest");
+
+        let selectedUserId = null;
+
+        const socket = io({
+            path: "/socket.io",
+        });
+
+        let debounceTimeout = null;
+
+        // ADD THIS
+        let typingTimer = null;
+        let isTyping = false;
+
+        function loadContacts(search = "") {
+            $.ajax({
+                url: "/api/auth/users",
+                method: "GET",
+                headers: {
+                    Authorization: `Bearer ${token}`
+                },
+                data: {
+                    search
+                },
+                success: function (res) {
+                    const list = $("#contactList").empty();
+
+                    if (res.success && res.users.length > 0) {
+                        res.users.forEach(user => {
+                            const isActive = user._id === selectedUserId;
+                            const profileImage = `uploads/${user.profile}` || "/uploads/default-avatar.png";
+
+                            list.append(`
+                            <li class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-blue-100 ${isActive ? 'bg-blue-200 font-bold' : ''}" 
+                                data-id="${user._id}" data-name="${user.name}" data-img="${profileImage}">
+                                <img src="${profileImage}" alt="${user.name}" class="w-10 h-10 rounded-full object-cover border" />
+                                <span class="text-blue-900 font-medium">${user.name}</span>
+                            </li>`);
+                        });
+                    } else {
+                        list.append(`<li class="text-center text-red-500 py-4">No contacts found</li>`);
+                    }
+                },
+                error: function () {
+                    $("#contactList").html(`<li class="text-center text-red-500 py-4">Failed to load contacts</li>`);
+                }
+            });
+        }
+
+        // Load messages
+        function loadMessages(withUserId) {
+            $.ajax({
+                url: `/api/chat/messages/${withUserId}`,
+                method: "GET",
+                headers: {
+                    Authorization: `Bearer ${token}`
+                },
+                success: function (res) {
+                    if (res.success) {
+                        const area = $("#chatMessages").empty();
+                        res.messages.forEach(msg => {
+                            renderMessageBubble(msg, msg.sender === userId);
+                        });
+                    }
+                }
+            });
+        }
+
+        function formatTimestamp(dateInput) {
+            const date = new Date(dateInput);
+            const hours = date.getHours();
+            const minutes = date.getMinutes();
+            const ampm = hours >= 12 ? "PM" : "AM";
+            const h = hours % 12 || 12;
+            const m = minutes.toString().padStart(2, "0");
+            return `${h}:${m} ${ampm}`;
+        }
+
+
+        function renderMessageBubble(msg, isSender) {
+            const bubbleClass = isSender ?
+                "bg-green-100 text-left self-end ml-auto" :
+                "bg-green-100 text-left self-start";
+
+            let contentHtml = "";
+            if (msg.fileType === "image") {
+                contentHtml += `
+                        <img src="${msg.fileUrl}" 
+                        class="w-80 rounded mb-1 cursor-pointer" 
+                        onclick="showFullImage('${msg.fileUrl}')" />`;
+            } else if (msg.fileType === "file") {
+                const filename = msg.fileUrl.split("/").pop();
+                contentHtml += `<a href="${msg.fileUrl}" download class="text-blue-500 underline">${filename}</a>`;
+            }
+
+            if (msg.content) {
+                contentHtml += `<div class="font-semibold">${msg.content}</div>`;
+            }
+
+            const time = formatTimestamp(msg.createdAt || new Date());
+
+            $("#chatMessages").append(`
+                <div class="max-w-xs p-2 rounded-xl ${bubbleClass} shadow text-sm">
+                    ${contentHtml}
+                    <div class="text-gray-500 text-right text-xs mt-1">${time}</div>
+                </div>`);
+        }
+
+        $(document).ready(function () {
+            loadContacts();
+
+            // contact list
+            $("#contactList").on("click", "li", function () {
+                selectedUserId = $(this).data("id");
+
+                // Show name and image in header
+                const selectedName = $(this).data("name");
+                const selectedImage = $(this).data("img");
+                $("#chatUserImage").attr("src", selectedImage).removeClass("hidden");
+                $("#chatUserName").text(selectedName);
+
+                loadMessages(selectedUserId);
+
+                $("#contactList li").removeClass("bg-blue-300 font-bold");
+                $(this).addClass("bg-blue-300 font-bold");
+                $("#chatInputArea").removeClass("hidden");
+            });
+
+
+            $("#searchInput").on("input", function () {
+                const value = $(this).val().trim();
+                clearTimeout(debounceTimeout);
+                debounceTimeout = setTimeout(() => loadContacts(value), 300);
+            });
+
+            $("#fileInput").on("change", function () {
+                const file = this.files[0];
+                if (file) {
+                    $("#fileNamePreview").text(`${file.name}`);
+                } else {
+                    $("#fileNamePreview").text("");
+                }
+            });
+
+            // Send Message + File
+            $("#chatForm").submit(function (e) {
+                e.preventDefault();
+                const message = $("#chatInput").val().trim();
+                const file = $("#fileInput")[0].files[0];
+                if (!selectedUserId || (!message && !file)) return;
+
+                const formData = new FormData();
+                formData.append("receiverId", selectedUserId);
+                if (message) formData.append("content", message);
+                if (file) formData.append("file", file);
+
+                $.ajax({
+                    url: "/api/chat/send",
+                    method: "POST",
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    },
+                    data: formData,
+                    contentType: false,
+                    processData: false,
+                    success: function (res) {
+                        if (res.success) {
+                            const msg = res.message;
+                            renderMessageBubble(msg, true);
+                            socket.emit("sendMessage", msg);
+                            $("#chatInput").val("");
+                            $("#fileInput").val("");
+                            $("#fileNamePreview").text("");
+                        }
+                    }
+                });
+            });
+
+            // Receive Message
+            socket.on("receiveMessage", function (msg) {
+                if (msg.receiver === userId && msg.sender === selectedUserId) {
+                    renderMessageBubble(msg, false);
+                }
+            });
+        });
+
+        //  Show full image
+        function showFullImage(url) {
+            $("#modalImage").attr("src", url);
+            $("#imageModal").removeClass("hidden").addClass("flex");
+        }
+
+        // Hide modal on outside click
+        $("#imageModal").on("click", function () {
+            $(this).addClass("hidden").removeClass("flex");
+        });
+
+        $("#chatInput").on("input", function () {
+
+            if (!selectedUserId) return;
+
+            if (!isTyping) {
+
+                isTyping = true;
+
+                socket.emit("typing", {
+                    sender: userId,
+                    receiver: selectedUserId,
+                    username: username
+                });
+            }
+
+            clearTimeout(typingTimer);
+
+            typingTimer = setTimeout(() => {
+
+                isTyping = false;
+
+                socket.emit("stopTyping", {
+                    sender: userId,
+                    receiver: selectedUserId
+                });
+
+            }, 1000);
+
+        });
+
+
+        socket.on("userTyping", function (data) {
+
+            if (
+                data.sender === selectedUserId &&
+                data.receiver === userId
+            ) {
+
+                $("#typingIndicator")
+                    .text(`${data.username} is typing...`)
+                    .removeClass("hidden");
+            }
+
+        });
+
+
+        socket.on("userStopTyping", function (data) {
+
+            if (
+                data.sender === selectedUserId &&
+                data.receiver === userId
+            ) {
+
+                $("#typingIndicator")
+                    .addClass("hidden")
+                    .text("");
+            }
+
+        });
+
+    </script>
+
+</body>
+
+
+
+</html>
