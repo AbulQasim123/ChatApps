@@ -1,6 +1,5 @@
 # Chat App (React + Vite)
 
-Migrated from jQuery + Tailwind CDN to a proper React/Vite SPA.
 
 ## Structure
 
@@ -31,7 +30,7 @@ npm run dev
 ```
 
 Vite dev server proxies `/api`, `/socket.io`, and `/uploads` to
-`http://localhost:5000` (your existing backend) — see `vite.config.js`.
+`http://localhost:3000` (your existing backend) — see `vite.config.js`.
 Update the `target` there if your backend runs elsewhere.
 
 ## Build
@@ -39,14 +38,3 @@ Update the `target` there if your backend runs elsewhere.
 ```bash
 npm run build
 ```
-
-Outputs static files to `dist/`, ready to be served by your backend or any
-static host.
-
-## Notes / things to verify against your backend
-
-- Backend response shapes assumed identical to the original jQuery app
-  (`{ success, message, errors, token, user, users, messages }`).
-- `react-toastify` replaces `toastr` (same purpose, React-friendly).
-- `lucide-react` replaces the inline SVG icons (paperclip / send).
-- Default avatar path assumed at `/uploads/default-avatar.png`, same as before.
